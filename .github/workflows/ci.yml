@@ -1,0 +1,46 @@
+name: CI
+
+# Site estático (sem build). Roda em push para dev e em PRs para main.
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Checagem de assets e links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Todo arquivo referenciado em src="assets/..." ou href="assets/..."
+      # precisa existir no repo — evita imagem quebrada em produção.
+      - name: Assets referenciados existem
+        run: |
+          fail=0
+          refs=$(grep -oE '(src|href)="(assets/[^"]+)"' index.html | sed -E 's/.*"(assets[^"]*)"/\1/' | sort -u)
+          for f in $refs; do
+            if [ ! -f "$f" ]; then
+              echo "::error file=index.html::asset ausente: $f"
+              fail=1
+            fi
+          done
+          [ "$fail" = "0" ] && echo "OK — todos os assets existem"
+          exit $fail
+
+      - name: Sem placeholders esquecidos
+        run: |
+          if grep -nE 'TODO|FIXME|COLOCAR_AQUI|REPLACE_WITH' index.html; then
+            echo "::error file=index.html::placeholder não substituído"
+            exit 1
+          fi
+          echo "OK — nenhum placeholder"
+
+      - name: Links de pagamento e destino apontam para HTTPS
+        run: |
+          if grep -oE 'href="http://[^"]+"' index.html; then
+            echo "::error file=index.html::link http:// (inseguro) na página"
+            exit 1
+          fi
+          echo "OK — nenhum link inseguro"

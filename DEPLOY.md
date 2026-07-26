@@ -1,5 +1,23 @@
 # Deploy & Integração — Preço Certo
 
+## 0. Ambientes (dev × prod)
+
+Mesmo padrão do portal: trabalha-se na `dev`, produção só recebe via PR.
+
+| Branch | Onde vai parar | Quando |
+|---|---|---|
+| `dev` | Preview do Vercel (URL automática por commit) | todo push de trabalho |
+| `main` | precifique.flaviabaroni.com.br | só via PR `dev` → `main` |
+
+- Nunca commitar direto na `main`.
+- O CI (`.github/workflows/ci.yml`) roda em push na `dev` e em PR para `main`:
+  valida que os assets referenciados existem, que não sobrou placeholder e que
+  não há link `http://`.
+- No Vercel (projeto `precifique`): Settings → Git → **Production Branch = `main`**
+  e Preview Deployments habilitado para as demais branches.
+
+---
+
 ## 1. Página do produto (precifique.flaviabaroni.com.br)
 
 ### Imagens necessárias
